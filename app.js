@@ -135,20 +135,20 @@
   /* ---------- Private work ----------
      Add entries as { name, blurb, tech } — the code stays locked, the work is described. */
   const PRIVATE = [
-    { name: "AFR — Archaeological Field Recorder", featured: true,
+    { repo: "AFR", name: "AFR — Archaeological Field Recorder", featured: true,
       blurb: "An extensive web and mobile app for recording archaeological field data, built with Svelte so the same tool follows the team from the desk to the trench.",
       tech: "Svelte · web + mobile", langs: ["Svelte", "JavaScript"], url: "https://afrapp.uk", urlLabel: "afrapp.uk" },
-    { name: "colorsplit",
+    { repo: "colorsplit", name: "colorsplit",
       blurb: "A browser-based colour splitting tool for 3D printing. It runs in the browser, so there is nothing to install, and it is live for anyone to use.",
       tech: "JavaScript", langs: ["JavaScript"], url: "https://colorsplit.afrapp.uk", urlLabel: "colorsplit.afrapp.uk" },
-    { name: "stratafab",
+    { repo: "stratafab", name: "stratafab",
       blurb: "Modular, support-free 3D-printable scale bars, drawing-board frames and a two-colour north arrow for field photography. Parts slide together on blind dovetails and print flat, with nothing to glue.",
       tech: "Python · build123d · CAD", langs: ["Python"],
       images: [["hero_scale_1m", "1 m scale bar"], ["hero_board_40x30", "Drawing frame"], ["hero_joint_exploded", "Dovetail joint"], ["hero_north_arrow", "North arrow"]] },
-    { name: "AutoAWC",
+    { repo: "AutoAWC", name: "AutoAWC",
       blurb: "An automated water change system for aquariums, built on AquaPi. In practice it is an aquarium computer that takes over the routine water changes.",
       tech: "AquaPi", langs: ["Python"] },
-    { name: "DroneMissionPlanner",
+    { repo: "DroneMissionPlanner", name: "DroneMissionPlanner",
       blurb: "A basic mission planner for DJI drones: plan the flight on the ground, then fly it.",
       tech: "Python", langs: ["Python"] },
   ];
@@ -159,9 +159,11 @@
     "dotfiles": "My terminal setup: shell configuration and tooling, kept in one repository.",
   };
   const lock = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-  $("#st-private").textContent = PRIVATE.length;
-  $("#private-repos").innerHTML = PRIVATE.length
-    ? PRIVATE.map((p) => `<article class="card${p.featured ? " featured-lg" : ""}${p.images ? " expandable" : ""}"><span class="tag">${lock} private</span><h3>${esc(p.name)}</h3>${p.blurb ? `<p>${esc(p.blurb)}</p>` : ""}${p.tech || p.url ? `<div class="row">${p.tech ? `<span>${esc(p.tech)}</span>` : ""}${p.url ? `<a href="${esc(p.url)}" rel="noopener">&#8599; ${esc(p.urlLabel || p.url)}</a>` : ""}</div>` : ""}${p.images ? `<details class="renders"><summary>./renders</summary><div class="gallery">${p.images.map(([f, c]) => `<figure><img src="assets/stratafab/${f}.png" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join("")}</div></details>` : ""}</article>`).join("")
+  const fmt = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short" }); };
+  function renderPrivate(list) {
+  $("#st-private").textContent = list.length;
+  $("#private-repos").innerHTML = list.length
+    ? list.map((p) => `<article class="card${p.featured ? " featured-lg" : ""}${p.images ? " expandable" : ""}"><span class="tag">${lock} private</span><h3>${esc(p.name)}</h3>${p.blurb ? `<p>${esc(p.blurb)}</p>` : ""}${p.tech || p.url || fmt(p.pushed) ? `<div class="row">${p.tech ? `<span>${esc(p.tech)}</span>` : ""}${fmt(p.pushed) ? `<span>updated ${fmt(p.pushed)}</span>` : ""}${p.url ? `<a href="${esc(p.url)}" rel="noopener">&#8599; ${esc(p.urlLabel || p.url)}</a>` : ""}</div>` : ""}${p.images ? `<details class="renders"><summary>./renders</summary><div class="gallery">${p.images.map(([f, c]) => `<figure><img src="assets/stratafab/${f}.png" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join("")}</div></details>` : ""}</article>`).join("")
     : `<article class="card"><span class="tag">${lock} private</span><h3>Closed-source projects</h3><p>Several of my repositories are private. Happy to talk about what they do and how they're built. Get in touch.</p></article>`;
 
   /* clicking anywhere on the stratafab card reveals its renders */
@@ -169,16 +171,39 @@
     const d = card.querySelector("details");
     card.addEventListener("click", (e) => { if (e.target.closest("a, summary")) return; d.open = !d.open; });
   });
+  }
+  renderPrivate(PRIVATE);
+
+  /* data/portfolio.json is rebuilt daily by a GitHub Action (see scripts/update_data.py):
+     it carries last-push dates for the private repos listed in portfolio.config.json,
+     any private repo tagged with the topic "portfolio", and language counts that include private repos. */
+  const dataP = fetch("data/portfolio.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  function mergePrivate(data) {
+    if (!data || !Array.isArray(data.private)) return PRIVATE;
+    const entries = data.private.filter((e) => e && typeof e.repo === "string");
+    const byRepo = new Map(entries.map((e) => [e.repo.toLowerCase(), e]));
+    const merged = PRIVATE.map((p) => { const e = byRepo.get(String(p.repo).toLowerCase()); return e ? { ...p, pushed: e.pushed_at } : p; });
+    entries.forEach((e) => {
+      if (!e.description || PRIVATE.some((p) => String(p.repo).toLowerCase() === String(e.repo).toLowerCase())) return;
+      merged.push({ repo: e.repo, name: e.repo, blurb: e.description, tech: e.language || "", pushed: e.pushed_at });
+    });
+    return merged;
+  }
+  dataP.then((data) => { if (data) renderPrivate(mergePrivate(data)); });
 
   /* ---------- Live GitHub data ---------- */
   const colors = { JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5", C: "#a0a0a0", "C++": "#f34b7d", Rust: "#dea584", Go: "#00ADD8", Shell: "#89e051", HTML: "#e34c26", CSS: "#563d7c", Assembly: "#6E4C13", Java: "#b07219", PHP: "#4F5D95", Ruby: "#701516", Svelte: "#ff3e00" };
 
   const col = (l) => (Object.hasOwn(colors, l) ? colors[l] : "#ff6600");
 
-  function renderStack(repos) {
+  function renderStack(repos, data) {
     const counts = {};
-    repos.forEach((r) => { if (r.language) counts[r.language] = (counts[r.language] || 0) + 1; });
-    PRIVATE.forEach((p) => (p.langs || []).forEach((l) => { counts[l] = (counts[l] || 0) + 1; }));
+    if (data && data.has_private && data.languages && Object.keys(data.languages).length) {
+      Object.entries(data.languages).forEach(([l, n]) => { if (Number.isFinite(n) && n > 0) counts[l] = n; });
+    } else {
+      repos.forEach((r) => { if (r.language) counts[r.language] = (counts[r.language] || 0) + 1; });
+      PRIVATE.forEach((p) => (p.langs || []).forEach((l) => { counts[l] = (counts[l] || 0) + 1; }));
+    }
     const langs = Object.entries(counts).sort((a, b) => b[1] - a[1]);
     const total = langs.reduce((s, [, n]) => s + n, 0) || 1;
     $("#st-langs").textContent = langs.length;
@@ -211,10 +236,10 @@
           </article>`).join("");
       }
 
-      renderStack(repos);
+      return dataP.then((data) => renderStack(repos, data));
     })
     .catch(() => {
       $("#repos").innerHTML = `<p class="empty">Couldn't reach the GitHub API right now. Browse <a href="https://github.com/${USER}?tab=repositories">my repositories on GitHub</a>.</p>`;
-      renderStack([]);
+      return dataP.then((data) => renderStack([], data));
     });
 })();

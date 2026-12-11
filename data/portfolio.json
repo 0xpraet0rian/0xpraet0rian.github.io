@@ -1,0 +1,38 @@
+{
+  "has_private": true,
+  "languages": {
+    "HTML": 1,
+    "JavaScript": 2,
+    "Python": 7,
+    "Rust": 1,
+    "Shell": 1,
+    "Svelte": 1
+  },
+  "private": [
+    {
+      "language": "Svelte",
+      "pushed_at": "2026-11-02T01:52:55Z",
+      "repo": "AFR"
+    },
+    {
+      "language": null,
+      "pushed_at": "2025-11-23T17:43:09Z",
+      "repo": "AutoAWC"
+    },
+    {
+      "language": "JavaScript",
+      "pushed_at": "2026-12-02T21:53:38Z",
+      "repo": "colorsplit"
+    },
+    {
+      "language": "Python",
+      "pushed_at": "2026-11-03T23:01:56Z",
+      "repo": "DroneMissionPlanner"
+    },
+    {
+      "language": "HTML",
+      "pushed_at": "2026-11-25T22:38:36Z",
+      "repo": "stratafab"
+    }
+  ]
+}
