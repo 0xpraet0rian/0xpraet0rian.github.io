@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>0xpraet0rian</title>
 <meta name="description" content="Portfolio of 0xpraet0rian.">
+<meta name="theme-color" content="#141b28">
 <meta property="og:title" content="0xpraet0rian">
 <meta property="og:description" content="Tools for the field.">
 <meta property="og:image" content="https://0xpraet0rian.github.io/assets/avatar.jpg">
@@ -12,12 +13,15 @@
 <link rel="canonical" href="https://0xpraet0rian.github.io/">
 <link rel="icon" href="assets/avatar.jpg">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <canvas id="bg" aria-hidden="true"></canvas>
-<header class="nav">
+<header class="nav" id="top">
   <a class="brand" href="#top"><img class="mini" src="assets/avatar.jpg" alt="" width="28" height="28">0xpraet0rian</a>
-  <nav>
+  <button class="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span><span></span></button>
+  <nav id="menu" aria-label="Main">
     <a href="#work">work</a>
     <a href="#private">private</a>
     <a href="#stack">stack</a>
@@ -26,20 +30,29 @@
   </nav>
 </header>
 
-<main id="top">
-  <section class="hero">
+<main id="main">
+  <section class="hero" id="intro">
     <div class="hero-text">
       <p class="prompt"><span class="ps">0x@field:~$</span> whoami</p>
-      <h1>0xpraet0rian<span class="cursor">_</span></h1>
-      <p class="lead"><span id="typed" data-text="I build tools for people who work in the field: software for recording what's uncovered, mapping what's left, and making sense of the layers in between.">I build tools for people who work in the field: software for recording what's uncovered, mapping what's left, and making sense of the layers in between.</span></p>
+      <h1>0xpraet0rian<span class="cursor" aria-hidden="true">_</span></h1>
+      <p class="lead"><span id="typed">I build tools for people who work in the field: software for recording what's uncovered, mapping what's left, and making sense of the layers in between.</span></p>
       <div class="cta">
-        <a class="btn" href="https://github.com/0xpraet0rian" rel="noopener">View GitHub</a>
+        <a class="btn" href="#work">View work</a>
+        <a class="btn ghost" href="https://github.com/0xpraet0rian" rel="noopener">GitHub &#8599;</a>
       </div>
     </div>
+    <aside class="glance glass" aria-label="At a glance">
+      <p class="glance-label">~/overview</p>
+      <dl>
+        <div><dt>public repos</dt><dd id="st-public">&ndash;</dd></div>
+        <div><dt>private projects</dt><dd id="st-private">&ndash;</dd></div>
+        <div><dt>languages</dt><dd id="st-langs">&ndash;</dd></div>
+      </dl>
+    </aside>
   </section>
 
-  <section id="work">
-    <h2><span class="ps">$</span> ls ./work</h2>
+  <section id="work" class="reveal">
+    <header class="sec-head"><span class="idx">01</span><h2><span class="ps">$</span> ls ./work</h2></header>
     <p class="sub">Pulled live from <a href="https://github.com/0xpraet0rian?tab=repositories" rel="noopener">my GitHub repositories</a>, so it is always current.</p>
     <div id="repos" class="cards" aria-live="polite">
       <article class="card skeleton"></article>
@@ -49,21 +62,22 @@
     <noscript><p>Enable JavaScript to load repositories, or browse them on <a href="https://github.com/0xpraet0rian?tab=repositories">GitHub</a>.</p></noscript>
   </section>
 
-  <section id="private">
-    <h2><span class="ps">$</span> ls -la ./private</h2>
+  <section id="private" class="reveal">
+    <header class="sec-head"><span class="idx">02</span><h2><span class="ps">$</span> ls -la ./private</h2></header>
     <p class="sub">Not everything ships in the open. Part of my work lives in private repositories, so the code stays locked while the projects keep moving.</p>
     <div id="private-repos" class="cards"></div>
   </section>
 
-  <section id="stack">
-    <h2><span class="ps">$</span> cat stack.txt</h2>
+  <section id="stack" class="reveal">
+    <header class="sec-head"><span class="idx">03</span><h2><span class="ps">$</span> cat stack.txt</h2></header>
     <p class="sub">Languages and tools across my public and private projects.</p>
-    <div id="langs" class="chips"><span class="chip">loading…</span></div>
+    <div id="langbar" class="langbar" role="img" aria-label="Language distribution" hidden></div>
+    <div id="langs" class="chips"><span class="chip">loading&hellip;</span></div>
   </section>
 
-  <section id="contact">
-    <h2><span class="ps">$</span> ping contact</h2>
-    <div class="grid two">
+  <section id="contact" class="reveal">
+    <header class="sec-head"><span class="idx">04</span><h2><span class="ps">$</span> ping contact</h2></header>
+    <div class="contact glass">
       <p>Want to collaborate, review something, or just talk shop? Reach me through GitHub.</p>
       <div class="cta">
         <a class="btn" href="https://github.com/0xpraet0rian" rel="noopener">github.com/0xpraet0rian</a>
@@ -73,7 +87,7 @@
 </main>
 
 <footer>
-  <span>&copy; <span id="year"></span> 0xpraet0rian · exit 0</span>
+  <span>&copy; <span id="year"></span> 0xpraet0rian &middot; exit 0</span>
 </footer>
 
 <script src="app.js"></script>

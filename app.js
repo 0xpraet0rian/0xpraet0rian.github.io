@@ -1,82 +1,142 @@
 (() => {
   const USER = "0xpraet0rian";
-  const $ = (s) => document.querySelector(s);
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   $("#year").textContent = new Date().getFullYear();
 
-  /* ---------- typed tagline ---------- */
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* ---------- typed tagline (height reserved, so the page does not jump) ---------- */
   const typed = $("#typed");
   if (typed && !reduce) {
-    const full = typed.dataset.text; let i = 0;
-    typed.textContent = ""; typed.classList.add("typing");
+    const full = typed.textContent;
+    const lead = typed.parentElement;
+    lead.style.minHeight = lead.offsetHeight + "px";
+    let i = 0;
+    typed.textContent = "";
+    typed.classList.add("typing");
     const t = setInterval(() => {
       typed.textContent = full.slice(0, ++i);
-      if (i >= full.length) { clearInterval(t); setTimeout(() => typed.classList.remove("typing"), 1800); }
+      if (i >= full.length) {
+        clearInterval(t);
+        lead.style.minHeight = "";
+        setTimeout(() => typed.classList.remove("typing"), 1800);
+      }
     }, 24);
+  }
+
+  /* ---------- mobile menu ---------- */
+  const menuBtn = $(".menu-btn"), menu = $("#menu");
+  const setMenu = (open) => {
+    menu.classList.toggle("open", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  };
+  menuBtn.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
+  menu.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); menuBtn.focus(); } });
+  document.addEventListener("click", (e) => { if (menu.classList.contains("open") && !e.target.closest(".nav")) setMenu(false); });
+
+  /* ---------- active section in the nav + reveal on scroll ---------- */
+  if ("IntersectionObserver" in window) {
+    const links = $$("#menu a[href^='#']");
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        links.forEach((a) => {
+          if (a.getAttribute("href") === "#" + en.target.id) a.setAttribute("aria-current", "true");
+          else a.removeAttribute("aria-current");
+        });
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    $$("main section[id]").forEach((s) => spy.observe(s));
+    /* the last section never reaches the middle band, so mark it at the page bottom */
+    addEventListener("scroll", () => {
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
+        links.forEach((a) => (a.getAttribute("href") === "#contact" ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+      }
+    }, { passive: true });
+
+    const rev = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); rev.unobserve(en.target); } });
+    }, { threshold: 0.05 });
+    $$(".reveal").forEach((el) => rev.observe(el));
+  } else {
+    $$(".reveal").forEach((el) => el.classList.add("in"));
   }
 
   /* ---------- Background: a survey grid with a slow scan sweep ----------
      A trench grid with coordinate ticks; a scan line drifts down and lights up
-     cells with hex readings as it passes — part dig, part terminal. */
+     cells with hex readings as it passes. The static grid is drawn once. */
   const canvas = $("#bg");
   const ctx = canvas.getContext("2d");
-  const CELL = 56;
-  let W, H, cols, rows, scan = 0, marks = [];
+  const CELL = 56, TOP = 72;
+  let W, H, cols, rows, scan = 0, marks = [], grid = null, raf = 0, last = 0;
 
+  function drawGrid(dpr) {
+    grid = document.createElement("canvas");
+    grid.width = W * dpr; grid.height = H * dpr;
+    const g = grid.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.lineWidth = 1;
+    g.strokeStyle = "rgba(159,176,195,.07)";
+    g.beginPath();
+    for (let x = 0; x <= cols; x++) { g.moveTo(x * CELL + .5, 0); g.lineTo(x * CELL + .5, H); }
+    for (let y = 0; y <= rows; y++) { g.moveTo(0, y * CELL + .5); g.lineTo(W, y * CELL + .5); }
+    g.stroke();
+    g.fillStyle = "rgba(159,176,195,.22)";
+    g.font = "10px ui-monospace,Consolas,monospace";
+    for (let x = 0; x <= cols; x++) for (let y = 0; y <= rows; y++) g.fillRect(x * CELL - 1, y * CELL - 1, 3, 3);
+    for (let x = 1; x < cols; x += 2) g.fillText("E" + String(x).padStart(2, "0"), x * CELL + 4, 12);
+    for (let y = 1; y < rows; y += 2) g.fillText("N" + String(y).padStart(2, "0"), 4, y * CELL - 4);
+  }
   function resize() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cols = Math.ceil(W / CELL) + 1; rows = Math.ceil(H / CELL) + 1;
-    if (reduce) frame(0);
+    drawGrid(dpr);
+    frame(0);
   }
   function frame(dt) {
     ctx.clearRect(0, 0, W, H);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = "rgba(159,176,195,.07)";
-    ctx.beginPath();
-    for (let x = 0; x <= cols; x++) { ctx.moveTo(x * CELL + .5, 0); ctx.lineTo(x * CELL + .5, H); }
-    for (let y = 0; y <= rows; y++) { ctx.moveTo(0, y * CELL + .5); ctx.lineTo(W, y * CELL + .5); }
-    ctx.stroke();
-    /* intersection ticks + edge coordinates */
-    ctx.fillStyle = "rgba(159,176,195,.22)";
-    ctx.font = "10px ui-monospace,Consolas,monospace";
-    for (let x = 0; x <= cols; x++) for (let y = 0; y <= rows; y++) ctx.fillRect(x * CELL - 1, y * CELL - 1, 3, 3);
-    for (let x = 1; x < cols; x += 2) ctx.fillText("E" + String(x).padStart(2, "0"), x * CELL + 4, 12);
-    for (let y = 1; y < rows; y += 2) ctx.fillText("N" + String(y).padStart(2, "0"), 4, y * CELL - 4);
+    ctx.drawImage(grid, 0, 0, W, H);
     if (reduce) return;
-    /* scan sweep */
     scan += dt * 0.035;
     if (scan > H + 120) scan = -120;
     const g = ctx.createLinearGradient(0, scan - 90, 0, scan);
     g.addColorStop(0, "rgba(255,102,0,0)"); g.addColorStop(1, "rgba(255,102,0,.10)");
     ctx.fillStyle = g; ctx.fillRect(0, scan - 90, W, 90);
     ctx.fillStyle = "rgba(255,102,0,.35)"; ctx.fillRect(0, scan, W, 1);
-    /* readings revealed under the scan line */
+    ctx.font = "10px ui-monospace,Consolas,monospace";
+    /* readings under the scan line, kept below the nav bar */
     if (Math.random() < 0.5) {
       const cx = (Math.random() * cols) | 0, cy = Math.floor(scan / CELL);
-      if (cy >= 0 && cy < rows) marks.push({ x: cx * CELL + 6, y: cy * CELL + 20, t: 1, s: ((Math.random() * 256) | 0).toString(16).padStart(2, "0").toUpperCase() });
+      if (cy >= 0 && cy < rows && cy * CELL + 20 > TOP) marks.push({ x: cx * CELL + 6, y: cy * CELL + 20, t: 1, s: ((Math.random() * 256) | 0).toString(16).padStart(2, "0").toUpperCase() });
     }
     marks = marks.filter((m) => m.t > 0.02);
     for (const m of marks) {
-      ctx.fillStyle = `rgba(255,140,60,${m.t * 0.55})`;
+      ctx.fillStyle = `rgba(255,140,60,${m.t * 0.45})`;
       ctx.fillText(m.s, m.x, m.y);
       m.t *= 0.985;
     }
   }
-  let last = performance.now();
-  function loop(now) { frame(Math.min(now - last, 60)); last = now; requestAnimationFrame(loop); }
+  function loop(now) { frame(Math.min(now - last, 60)); last = now; raf = requestAnimationFrame(loop); }
   resize();
   addEventListener("resize", resize);
-  if (!reduce) requestAnimationFrame(loop);
+  if (!reduce) { last = performance.now(); raf = requestAnimationFrame(loop); }
+  document.addEventListener("visibilitychange", () => {
+    if (reduce) return;
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+    else if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
+  });
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   /* ---------- Private work ----------
      Add entries as { name, blurb, tech } — the code stays locked, the work is described. */
   const PRIVATE = [
-    { name: "AFR — Archaeological Field Recorder",
+    { name: "AFR — Archaeological Field Recorder", featured: true,
       blurb: "An extensive web and mobile app for recording archaeological field data, built with Svelte so the same tool follows the team from the desk to the trench.",
       tech: "Svelte · web + mobile", langs: ["Svelte", "JavaScript"], url: "https://afrapp.uk", urlLabel: "afrapp.uk" },
     { name: "colorsplit",
@@ -100,12 +160,13 @@
     "dotfiles": "My terminal setup: shell configuration and tooling, kept in one repository.",
   };
   const lock = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  $("#st-private").textContent = PRIVATE.length;
   $("#private-repos").innerHTML = PRIVATE.length
-    ? PRIVATE.map((p) => `<article class="card featured${p.images ? " expandable" : ""}"><span class="tag">${lock} private</span><h3>${esc(p.name)}</h3>${p.blurb ? `<p>${esc(p.blurb)}</p>` : ""}${p.tech || p.url ? `<div class="row">${p.tech ? `<span>${esc(p.tech)}</span>` : ""}${p.url ? `<a href="${esc(p.url)}" rel="noopener">&#8599; ${esc(p.urlLabel || p.url)}</a>` : ""}</div>` : ""}${p.images ? `<details class="renders"><summary>./renders</summary><div class="gallery">${p.images.map(([f, c]) => `<figure><img src="assets/stratafab/${f}.png" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join("")}</div></details>` : ""}</article>`).join("")
-    : `<article class="card featured"><span class="tag">${lock} private</span><h3>Closed-source projects</h3><p>Several of my repositories are private. Happy to talk about what they do and how they're built. Get in touch.</p></article>`;
+    ? PRIVATE.map((p) => `<article class="card${p.featured ? " featured-lg" : ""}${p.images ? " expandable" : ""}"><span class="tag">${lock} private</span><h3>${esc(p.name)}</h3>${p.blurb ? `<p>${esc(p.blurb)}</p>` : ""}${p.tech || p.url ? `<div class="row">${p.tech ? `<span>${esc(p.tech)}</span>` : ""}${p.url ? `<a href="${esc(p.url)}" rel="noopener">&#8599; ${esc(p.urlLabel || p.url)}</a>` : ""}</div>` : ""}${p.images ? `<details class="renders"><summary>./renders</summary><div class="gallery">${p.images.map(([f, c]) => `<figure><img src="assets/stratafab/${f}.png" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join("")}</div></details>` : ""}</article>`).join("")
+    : `<article class="card"><span class="tag">${lock} private</span><h3>Closed-source projects</h3><p>Several of my repositories are private. Happy to talk about what they do and how they're built. Get in touch.</p></article>`;
 
   /* clicking anywhere on the stratafab card reveals its renders */
-  document.querySelectorAll(".card.expandable").forEach((card) => {
+  $$(".card.expandable").forEach((card) => {
     const d = card.querySelector("details");
     card.addEventListener("click", (e) => { if (e.target.closest("a, summary")) return; d.open = !d.open; });
   });
@@ -118,13 +179,19 @@
     repos.forEach((r) => { if (r.language) counts[r.language] = (counts[r.language] || 0) + 1; });
     PRIVATE.forEach((p) => (p.langs || []).forEach((l) => { counts[l] = (counts[l] || 0) + 1; }));
     const langs = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const total = langs.reduce((s, [, n]) => s + n, 0) || 1;
+    $("#st-langs").textContent = langs.length;
     $("#langs").innerHTML = langs.map(([l, n]) => `<span class="chip"><span class="dot" style="background:${colors[l] || "#ff6600"}"></span>${esc(l)}<i>${n}</i></span>`).join("");
+    const bar = $("#langbar");
+    bar.innerHTML = langs.map(([l, n]) => `<span title="${esc(l)}: ${n}" style="width:${(n / total * 100).toFixed(1)}%;background:${colors[l] || "#ff6600"}"></span>`).join("");
+    bar.hidden = !langs.length;
   }
 
   fetch(`https://api.github.com/users/${USER}/repos?per_page=100&sort=updated`)
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((all) => {
       const repos = all.filter((r) => !r.fork && r.name !== "0x").sort((a, b) => b.stargazers_count - a.stargazers_count || new Date(b.pushed_at) - new Date(a.pushed_at));
+      $("#st-public").textContent = repos.length;
 
       const box = $("#repos");
       if (!repos.length) {
