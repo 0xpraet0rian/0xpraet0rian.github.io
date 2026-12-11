@@ -32,6 +32,7 @@
     menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
   };
   menuBtn.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
+  matchMedia("(max-width:760px)").addEventListener("change", (e) => { if (!e.matches) setMenu(false); });
   menu.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); menuBtn.focus(); } });
   document.addEventListener("click", (e) => { if (menu.classList.contains("open") && !e.target.closest(".nav")) setMenu(false); });
@@ -39,26 +40,23 @@
   /* ---------- active section in the nav + reveal on scroll ---------- */
   if ("IntersectionObserver" in window) {
     const links = $$("#menu a[href^='#']");
+    let current = "";
+    const mark = (id) => links.forEach((a) => {
+      if (a.getAttribute("href") === "#" + id) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
     const spy = new IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        if (!en.isIntersecting) return;
-        links.forEach((a) => {
-          if (a.getAttribute("href") === "#" + en.target.id) a.setAttribute("aria-current", "true");
-          else a.removeAttribute("aria-current");
-        });
-      });
+      entries.forEach((en) => { if (en.isIntersecting) { current = en.target.id; mark(current); } });
     }, { rootMargin: "-45% 0px -50% 0px" });
     $$("main section[id]").forEach((s) => spy.observe(s));
     /* the last section never reaches the middle band, so mark it at the page bottom */
     addEventListener("scroll", () => {
-      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
-        links.forEach((a) => (a.getAttribute("href") === "#contact" ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
-      }
+      mark(innerHeight + scrollY >= document.documentElement.scrollHeight - 4 ? "contact" : current);
     }, { passive: true });
 
     const rev = new IntersectionObserver((entries) => {
       entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); rev.unobserve(en.target); } });
-    }, { threshold: 0.05 });
+    }, { threshold: 0, rootMargin: "0px 0px -10% 0px" });
     $$(".reveal").forEach((el) => rev.observe(el));
   } else {
     $$(".reveal").forEach((el) => el.classList.add("in"));
@@ -123,7 +121,8 @@
   }
   function loop(now) { frame(Math.min(now - last, 60)); last = now; raf = requestAnimationFrame(loop); }
   resize();
-  addEventListener("resize", resize);
+  let rz = 0;
+  addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(resize, 150); });
   if (!reduce) { last = performance.now(); raf = requestAnimationFrame(loop); }
   document.addEventListener("visibilitychange", () => {
     if (reduce) return;
@@ -174,6 +173,8 @@
   /* ---------- Live GitHub data ---------- */
   const colors = { JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5", C: "#a0a0a0", "C++": "#f34b7d", Rust: "#dea584", Go: "#00ADD8", Shell: "#89e051", HTML: "#e34c26", CSS: "#563d7c", Assembly: "#6E4C13", Java: "#b07219", PHP: "#4F5D95", Ruby: "#701516", Svelte: "#ff3e00" };
 
+  const col = (l) => (Object.hasOwn(colors, l) ? colors[l] : "#ff6600");
+
   function renderStack(repos) {
     const counts = {};
     repos.forEach((r) => { if (r.language) counts[r.language] = (counts[r.language] || 0) + 1; });
@@ -181,9 +182,9 @@
     const langs = Object.entries(counts).sort((a, b) => b[1] - a[1]);
     const total = langs.reduce((s, [, n]) => s + n, 0) || 1;
     $("#st-langs").textContent = langs.length;
-    $("#langs").innerHTML = langs.map(([l, n]) => `<span class="chip"><span class="dot" style="background:${colors[l] || "#ff6600"}"></span>${esc(l)}<i>${n}</i></span>`).join("");
+    $("#langs").innerHTML = langs.map(([l, n]) => `<span class="chip"><span class="dot" style="background:${col(l)}"></span>${esc(l)}<i>${n}</i></span>`).join("");
     const bar = $("#langbar");
-    bar.innerHTML = langs.map(([l, n]) => `<span title="${esc(l)}: ${n}" style="width:${(n / total * 100).toFixed(1)}%;background:${colors[l] || "#ff6600"}"></span>`).join("");
+    bar.innerHTML = langs.map(([l, n]) => `<span title="${esc(l)}: ${n}" style="width:${(n / total * 100).toFixed(1)}%;background:${col(l)}"></span>`).join("");
     bar.hidden = !langs.length;
   }
 
@@ -202,7 +203,7 @@
             <h3><a href="${esc(r.html_url)}" rel="noopener">${esc(r.name)}</a></h3>
             <p>${esc(OVERRIDE[r.name] || (r.description || "").replace(/[*_`]/g, "")) || "No description yet."}</p>
             <div class="row">
-              ${r.language ? `<span><span class="dot" style="background:${colors[r.language] || "#ff6600"}"></span>${esc(r.language)}</span>` : ""}
+              ${r.language ? `<span><span class="dot" style="background:${col(r.language)}"></span>${esc(r.language)}</span>` : ""}
               <span>&#9733; ${r.stargazers_count}</span>
               <span>&#9095; ${r.forks_count}</span>
               <span>updated ${new Date(r.pushed_at).toLocaleDateString(undefined, { year: "numeric", month: "short" })}</span>

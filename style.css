@@ -154,6 +154,11 @@ footer{max-width:var(--max);margin:96px auto 0;padding:24px 20px 40px;border-top
 /* ---- reveal (only when JS adds .js) ---- */
 .js .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
 .js .reveal.in{opacity:1;transform:none}
+/* failsafe: if the script never runs, the content still appears; printing shows everything */
+.js .reveal{animation:reveal-failsafe 0s 3s forwards}
+@keyframes reveal-failsafe{to{opacity:1;transform:none}}
+@media print{.js .reveal{opacity:1!important;transform:none!important}}
+.langbar[hidden]{display:none}
 
 /* ---- responsive ---- */
 @media (max-width:900px){
